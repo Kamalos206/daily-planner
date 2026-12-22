@@ -2,6 +2,7 @@
 
 A utility-based planning agent with feedback learning and an LLM interface
 
+**Developer:** Otmane Moundji Rouh Elkamel  
 **Course:** Fundamentals of AI  
 **Under the supervision of:** Professor Adel Abdelli
 
@@ -48,7 +49,7 @@ chooses what to try next with an exploration bonus in the style of upper-confide
 |`cli.py`,<br>`main.py`|Command-line interface|
 |`app.py`|Web interface (Streamlit): tables, AI box, timeline,<br>change-request box, feedback tab|
 
-**Design principle: the LLM proposes data, Python decides.** Every LLM output is parsed, validated and applied by deterministic code, so the planner stays predictable and testable.
+**Design principle: the LLM proposes data, Python decides.** Every task, commitment and change the LLM proposes is parsed, validated and applied by deterministic code, so the planner stays predictable and testable. The explanation is free text and is not checked by code.
 
 ### 3\. Formal model
 
@@ -134,13 +135,13 @@ Setting c = 0 gives pure exploitation. The user can always type their own peak h
 
 |Function|Input|Output|Safeguard|
 |-|-|-|-|
-|`parse_day`|One sentence about<br>the day|JSON with tasks<br>and commitments|Every field validated,<br>bad entries skipped,<br>the user confirms with<br>`Correct? [Y/n]`|
+|`parse_day`|One sentence about<br>the day|JSON with tasks<br>and commitments|Every field validated,<br>bad entries skipped,<br>the user confirms with<br>`Correct? [Y/n]` (terminal)<br>or reviews the tables (web)|
 |`interpret_change`|A change request<br>such as 'the lecture<br>is cancelled'|A list of operations|`replan.py`validates<br>and applies them,<br>invalid ones are<br>ignored, the user<br>confirms with<br>`Apply?`<br>`[Y/n]`|
-|`explain_plan`|Facts computed in Python|3-4 sentences|Only verified facts are allowed in the explanation|
+|`explain_plan`|Facts computed in Python|3-4 sentences|The prompt gives verified facts and forbids anything else|
 
-**Robustness.** JSON mode with fence stripping, a 60-second timeout with one automatic retry, and automatic fallback to manual entry on any failure (timeout, quota, invalid JSON). The API key is read from the environment variable `GEMINI_API_KEY` and is never stored in code. The model used is `gemini-3.5-flash-lite` .
+**Robustness.** JSON mode with fence stripping, a 60-second timeout with one automatic retry, and automatic fallback to manual entry on any failure (timeout, quota, invalid JSON). The API key is read from the environment variable `GEMINI_API_KEY` (the web sidebar also accepts it) and is never stored in code. The model used is `gemini-3.5-flash-lite` .
 
-**Finding: the explanation hallucinated.** The first version gave Gemini only the schedule. It wrote that a study session was placed to maximize cognitive efficiency during peak hours, although only 50 of its 120 minutes were inside peak hours, and it added 'recovery after sleep' for the gym with no basis in the data. The fix is `plan_facts()` : Python computes minutes in peak per hard task, deadline met or missed, preference respected, tasks that did not fit, peak time taken by fixed commitments, and fatigue excess. The prompt allows only those facts and forbids words like 'optimal' unless every hard task is fully inside peak hours. The wording of final explanations was not measured statistically.
+**Finding: the explanation hallucinated.** The first version gave Gemini only the schedule. It wrote that a study session was placed to maximize cognitive efficiency during peak hours, although only 50 of its 120 minutes were inside peak hours, and it added 'recovery after sleep' for the gym with no basis in the data. The fix is `plan_facts()` : Python computes minutes in peak per hard task, deadline met or missed, preference respected, tasks that did not fit, peak time taken by fixed commitments, and fatigue excess. The prompt allows only those facts and forbids words like 'optimal' unless every hard task is fully inside peak hours. This reduced but did not eliminate the problem: in a later run the model claimed a deadline was met for a task that had none. The facts now state when a task has no deadline, and explanations should still be checked against the plan. The wording of final explanations was not measured statistically.
 
 ### 7\. Evaluation
 
@@ -219,8 +220,7 @@ Figures 1 to 4 (screenshots of the web interface) are in Appendix D.
 * Utility weights and limits (30, 60, 240 minutes, session lengths) are hand-chosen constants, not learned.
 * Only hard tasks count toward fatigue; lectures and light tasks do not.
 * In the web interface a plan must be saved explicitly before it can be rated, and change requests in words need a Gemini key (the tables can always be edited by hand).
-
-One day at a time; the day must end by midnight (no night schedules); commitments are not saved and tasks that did not fit are not carried to the next day.
+* One day at a time; the day must end by midnight (no night schedules); commitments are not saved and tasks that did not fit are not carried to the next day.
 
 **Future work:** learn the utility weights from feedback, per-hour ratings, a backlog across days, clarifying questions when a request is vague, and a user study.
 
@@ -228,7 +228,7 @@ One day at a time; the day must end by midnight (no night schedules); commitment
 
 The project shows that a small utility-based agent can plan a realistic day, and that a language model is most useful here as an interface rather than as the planner. The planner keeps all hard constraints on the 40 random days checked by the unit tests, scores 0.161 higher than a naive baseline on average, and never loses to a strong random search, which makes it dependable and easy to explain; the local search is a safety net that changed only 2 of 100 days. The learner shows why exploration matters: without it only half of the simulated runs found the best hours, with it 27 of 30 did.
 
-Three lessons stand out. First, keeping the language model out of the decisions makes the system testable, because every output it produces is validated by code. Second, an explanation layer needs verified facts: the first version invented reasons, and computing the facts in Python fixed that. Third, small design choices such as priority-weighted utility terms, fatigue rules and a clean time grid matter to the user as much as the search algorithm does.
+Three lessons stand out. First, keeping the language model out of the decisions makes the system testable, because every change it proposes is validated by code. Second, an explanation layer needs verified facts: the first version invented reasons, and computing the facts in Python reduced this, although explanations still need checking. Third, small design choices such as priority-weighted utility terms, fatigue rules and a clean time grid matter to the user as much as the search algorithm does.
 
 The results are limited by synthetic test days and a simulated user, so the natural next steps are a trial with real users and learning the utility weights from feedback (section 9).
 
@@ -249,14 +249,14 @@ The results are limited by synthetic test days and a simulated user, so the natu
 |2<br>min|Plain-<br>language<br>planning|`python main.py`,<br>then: Lecture 9 to<br>10:30, study graph<br>theory 2h before<br>6pm, gym in the<br>evening|'Understood' list,<br>plan table, 'Why this<br>plan'|LLM understands,<br>planner decides,<br>explanation uses<br>verified facts|
 |1 min|Replanning|the lecture is<br>cancelled|New plan with a<br>higher U|Operations are<br>validated and<br>confirmed|
 |2<br>min|Priority,<br>splitting,<br>fatigue|exam prep 8 hours,<br>gym optional in the<br>evening|Four sessions with<br>breaks of 30, 60 and<br>30 min|Long tasks split,<br>fatigue rules<br>respected|
-|1 min|Works<br>without the<br>LLM|Unset the key, then<br>`Study, 120, hard,`<br>`18:00`|Manual mode|Graceful fallback|
-|1 min|Learning|`python main.py`<br>`feedback`, rate 1,<br>rerun|'Suggesting ... to<br>learn more'<br>message|Exploration of<br>untried hours|
-|1 min|Evidence|`python`<br>`evaluate.py`and<br>`python -m`<br>`pytest`|Results tables, '54<br>passed'|Numbers, not claims|
-|1 min|Limitations|Section 8|Two or three honest<br>limits|Shows critical<br>thinking|
+|1 min|Works<br>without the<br>LLM|Unset the key, run<br>`python main.py`,<br>Enter to skip<br>commitments, then<br>`Study, 120, hard,`<br>`18:00`|Manual mode|Graceful fallback|
+|1 min|Learning|`python main.py`<br>`feedback`, rate 1,<br>rerun|New suggested<br>peak hours|Exploration of<br>untried hours|
+|1 min|Evidence|`python`<br>`evaluate.py 100` and<br>`python -m`<br>`pytest`|Results tables, '54<br>passed'|Numbers, not claims|
+|1 min|Limitations|Section 9|Two or three honest<br>limits|Shows critical<br>thinking|
 
 **Preparation.** Set `GEMINI_API_KEY` before starting, run the whole demo once, and keep `results.md` open as a backup. If the network fails, the program falls back to manual entry automatically.
 
-**Web interface option.** Run `streamlit run app.py` instead of `python main.py` . The sidebar holds the day settings and the Gemini key, the AI box fills the task and commitment tables, the plan appears as a timeline with the peak hours shaded, and the Feedback tab replaces `python main.py feedback` . Every demo step above works there, including replanning by sentence: type the change in the 'Want to change something?' box under the plan, check what the AI understood, and press 'Apply change'.
+**Web interface option.** Run `streamlit run app.py` instead of `python main.py` . The sidebar holds the day settings and the Gemini key, the AI box fills the task and commitment tables, the plan appears as a timeline with the peak hours shaded, and the Feedback tab replaces `python main.py feedback` . Every planning and feedback step above works there, including replanning by sentence: type the change in the 'Want to change something?' box under the plan, check what the AI understood, and press 'Apply change'.
 
 #### **Likely questions**
 
@@ -279,7 +279,8 @@ streamlit run app.py              # web interface
 python main.py                    # plan a day in the terminal
 python main.py feedback           # rate yesterday's plan
 python evaluate.py 100            # full evaluation (about 20 s)
-python -m pytest             # 54 tests
+pip install pytest                # needed for the tests
+python -m pytest                  # 54 tests
 ```
 
 The planner, learner and terminal version use only the Python standard library; the web interface needs Streamlit. For the LLM layer set `GEMINI_API_KEY` (optional `GEMINI_MODEL` , `GEMINI_TIMEOUT` ); `python check_gemini.py` diagnoses connection problems.
