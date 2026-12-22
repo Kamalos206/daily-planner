@@ -159,6 +159,8 @@ def plan_facts(plan: Plan, tasks: list[Task], blocks: list[Block], p: Profile) -
             parts.append(f"{_peak_overlap(s, e, p)} of its {t.duration} min fall inside peak hours")
         if t.deadline is not None:
             parts.append(f"its deadline {fmt(t.deadline)} " + ("is met" if e <= t.deadline else "is MISSED"))
+        else:
+            parts.append("it has no deadline")
         if t.preferred in PERIODS:
             lo, hi = PERIODS[t.preferred]
             parts.append(f"its preferred period '{t.preferred}' "
@@ -187,7 +189,8 @@ def explain_plan(plan: Plan, tasks: list[Task], blocks: list[Block],
         "inside peak hours (give the numbers); say if any deadline is missed or any preference "
         "is not respected; never say 'maximizing' or 'optimal' unless every hard task is fully "
         "inside peak hours; do not mention sleep, rest, recovery, energy, or anything that is "
-        "not in the facts; do not invent times."
+        "not in the facts; do not invent times; never give a deadline, preference or reason "
+        "to a task unless its fact states it."
     )
     return _call(prompt, as_json=False).strip()
 

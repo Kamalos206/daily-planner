@@ -187,3 +187,11 @@ def test_midnight_bedtime_is_accepted():
     at.session_state["sleep"] = dt.time(0, 0)
     at.run()
     assert not at.sidebar.error
+
+
+def test_facts_say_when_a_task_has_no_deadline():
+    from planner.llm import plan_facts
+    from planner.models import Profile, Task
+    task = Task("Write report", 90, "hard")
+    facts = plan_facts([(task, 420)], [task], [], Profile(420, 1380, 540, 720))
+    assert "it has no deadline" in facts[0]
