@@ -2,8 +2,8 @@
 
 A utility-based planning agent with feedback learning and an LLM interface
 
-**Developer:** Otmane Moundji Rouh Elkamel \n
-**Course:** Fundamentals of AI \n
+**Developer:** Otmane Moundji Rouh Elkamel  
+**Course:** Fundamentals of AI  
 **Under the supervision of:** Professor Adel Abdelli
 
 ### Abstract
