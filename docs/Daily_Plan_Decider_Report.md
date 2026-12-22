@@ -2,6 +2,9 @@
 
 A utility-based planning agent with feedback learning and an LLM interface
 
+**Course:** Fundamentals of AI  
+**Under the supervision of:** Professor Adel Abdelli
+
 ### Abstract
 
 The Daily Plan Decider is a Python agent that builds a day plan from a person's circumstances: fixed commitments, tasks with deadlines and priorities, sleep, and the hours when they focus best. It is a utility-based agent. A scoring function U (fit to peak hours, deadlines, coverage, preferences and rest) ranks candidate plans, which are produced by greedy placement, a search over task orders and a local-search refinement. A learning component estimates the user's productive hours from daily ratings, and an exploration bonus makes it test unfamiliar hours. The Gemini language model is used only for language: it parses a free-text description of the day, interprets change requests, and explains each plan using facts computed in Python. On 100 seeded test days the planner reaches a mean utility of 0.800, against 0.639 for a naive baseline and 0.786 for random search, and never loses to random search. In a simulation, exploration lets the learner find the best hours in 27 of 30 runs instead of 15 of 30. The system has a terminal and a web interface and 54 automated tests.
