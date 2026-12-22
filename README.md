@@ -56,3 +56,4 @@ Or set it as an environment variable, which the terminal version needs. Then run
 This lasts until you close the terminal. To test the connection, run `python check_gemini.py`.
 
 Keep your key private. Never put it in the code, this file or a zip you share.
+# daily-planner
